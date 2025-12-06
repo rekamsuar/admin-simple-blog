@@ -80,17 +80,46 @@ async function submitAdd(values) {
   state.isLoading = true;
 
   try {
-    const payload = {
-      title: values.title,
-      content: values.content,
-      short_desc: values.short_desc || "",
-      status: values.status ?? false,
-      tags: values.tags || [],
-      // categories: values.categories || [],
-      published_date: moment(values.published_date).utc().toISOString(),
-    };
+    const formData = new FormData();
 
-    const response = await apiClient.post("/blogs", payload);
+    formData.append("title", values.title);
+    formData.append("short_desc", values.short_desc);
+    formData.append("content", values.content);
+
+    // Status optional → default false
+    formData.append("status", values.status ? 1 : 0);
+
+    // FIX: Author ID wajib
+    formData.append("author_id", values.author_id || 1);
+
+    // Category (API butuh 1 angka)
+    if (values.categories?.length > 0) {
+      formData.append("category_id", values.categories[0]);
+    }
+
+    // TAGS
+    values.tags.forEach((tag, index) => {
+      formData.append(`tags[${index}]`, tag);
+    });
+
+    // IMAGE
+    if (values.image) {
+      formData.append("image", values.image);
+    }
+
+    // PUBLISHED DATE
+    formData.append(
+      "published_date",
+      moment(values.published_date).format("YYYY-MM-DD HH:mm:ss")
+    );
+
+    // Optional video url
+    formData.append("vidio_url", values.vidio_url || "");
+
+    const response = await apiClient.post("/blogs", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
     Swal.fire({
       icon: "success",
       title: "Article Created",
@@ -98,10 +127,19 @@ async function submitAdd(values) {
     }).then(() => {
       router.push({ name: "articles.article" });
     });
+  } catch (err) {
+    console.log(err);
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: err?.response?.data?.message || "Something went wrong",
+    });
   } finally {
     state.isLoading = false;
   }
 }
+
+
 
 const fetchCategory = async () => {
     const response = await apiClient.get("/categories");
@@ -109,6 +147,7 @@ const fetchCategory = async () => {
       id: item.id,
       name: item.name,
     }));
+    console.log(state.categories);
 };
 
 onMounted(() => {

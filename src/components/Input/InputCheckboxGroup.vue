@@ -52,7 +52,7 @@ const hasError = computed(() => !!errorMessage.value && meta.touched);
                 :value="category.id"
                 v-model="value"
               />
-              {{ category.title }}
+              {{ category.name }}
             </label>
           </div>
         </simplebar>
